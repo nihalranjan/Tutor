@@ -1,0 +1,12 @@
+// Applied only when an Android SDK is present (see settings.gradle.kts).
+apply plugin: 'com.android.library'
+
+android {
+    namespace = project.findProperty('androidNamespace') ?: "app.tutor.${project.name}"
+    compileSdk = 36
+    defaultConfig { minSdk = 26 }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}

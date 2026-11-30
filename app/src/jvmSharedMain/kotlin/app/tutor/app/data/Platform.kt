@@ -1,0 +1,18 @@
+package app.tutor.app.data
+
+import app.tutor.core.model.DeviceProfile
+import io.ktor.client.HttpClient
+import java.io.File
+
+/** Things only the platform knows. */
+expect object Platform {
+    val name: String
+    val isMobile: Boolean
+    fun deviceProfile(modelsDir: File): DeviceProfile
+    fun modelsDir(): File
+    fun httpClient(): HttpClient
+    fun defaultApiBaseUrl(): String
+    /** Lets a developer or tester point the app at a GGUF already on disk. Null if unsupported. */
+    val pickModelFile: (() -> File?)?
+    fun recommendedThreads(): Int
+}

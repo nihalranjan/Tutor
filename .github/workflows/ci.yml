@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core-server-desktop:
+    name: Core, server and desktop UI
+    runs-on: ubuntu-latest
+    env:
+      # Build without the Android SDK here; the android job covers it.
+      ANDROID_HOME: ""
+      ANDROID_SDK_ROOT: ""
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build llama.cpp JNI library
+        run: |
+          cmake -S native -B build-native -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-native --target tutor_llama --parallel
+      - name: Core and server tests (with native library)
+        run: ./gradlew :core:desktopTest :server:test -Ptutor.llama.lib=$PWD/build-native/libtutor_llama.so --stacktrace
+      - name: Desktop app tests and screenshots
+        run: xvfb-run -a ./gradlew :app:desktopTest --stacktrace
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: app/build/screenshots/*.png
+          if-no-files-found: ignore
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: "**/build/reports/tests/**"
+
+  android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build debug APK (model is not bundled)
+        run: ./gradlew :androidApp:assembleDebug --stacktrace
+      - name: APK size
+        run: ls -lh androidApp/build/outputs/apk/debug/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tutor-debug-apk
+          path: androidApp/build/outputs/apk/debug/*.apk

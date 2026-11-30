@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "models": [
+    {
+      "id": "qwen3-0.6b-q4km",
+      "displayName": "Qwen3 0.6B",
+      "tier": "LITE",
+      "url": "https://models.CDN_HOST/qwen3-0.6b-q4km.gguf",
+      "sha256": "FILL_AFTER_UPLOAD",
+      "sizeBytes": 400000000,
+      "ramNeededMb": 800,
+      "contextLength": 4096,
+      "chatFormat": "CHATML_QWEN3",
+      "sourceUrl": "https://huggingface.co/unsloth/Qwen3-0.6B-GGUF",
+      "available": false
+    },
+    {
+      "id": "qwen3-1.7b-q4km",
+      "displayName": "Qwen3 1.7B",
+      "tier": "STANDARD",
+      "url": "https://models.CDN_HOST/qwen3-1.7b-q4km.gguf",
+      "sha256": "FILL_AFTER_UPLOAD",
+      "sizeBytes": 1100000000,
+      "ramNeededMb": 1600,
+      "contextLength": 4096,
+      "chatFormat": "CHATML_QWEN3",
+      "sourceUrl": "https://huggingface.co/unsloth/Qwen3-1.7B-GGUF",
+      "available": false
+    },
+    {
+      "id": "qwen3-4b-q4km",
+      "displayName": "Qwen3 4B",
+      "tier": "PLUS",
+      "url": "https://models.CDN_HOST/qwen3-4b-q4km.gguf",
+      "sha256": "FILL_AFTER_UPLOAD",
+      "sizeBytes": 2500000000,
+      "ramNeededMb": 3200,
+      "contextLength": 4096,
+      "chatFormat": "CHATML_QWEN3",
+      "sourceUrl": "https://huggingface.co/unsloth/Qwen3-4B-GGUF",
+      "available": false
+    },
+    {
+      "id": "qwen3-8b-q4km",
+      "displayName": "Qwen3 8B",
+      "tier": "PRO",
+      "url": "https://models.CDN_HOST/qwen3-8b-q4km.gguf",
+      "sha256": "FILL_AFTER_UPLOAD",
+      "sizeBytes": 5000000000,
+      "ramNeededMb": 6000,
+      "contextLength": 8192,
+      "chatFormat": "CHATML_QWEN3",
+      "sourceUrl": "https://huggingface.co/unsloth/Qwen3-8B-GGUF",
+      "available": false
+    }
+  ]
+}
