@@ -83,6 +83,7 @@ class ScreenshotTest {
             var t = 0L
             var acted = false
             while (t < settleMs * 1_000_000) {
+                androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
                 scene.render(t)
                 Thread.sleep(16)
                 t = System.nanoTime() - start
@@ -91,7 +92,9 @@ class ScreenshotTest {
                     acted = true
                 }
             }
-            val img = scene.render(t)
+            androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
+            scene.render(t + 16_000_000)
+            val img = scene.render(t + 32_000_000)
             val png = img.encodeToData(EncodedImageFormat.PNG)!!.bytes
             File(out, "$name.png").writeBytes(png)
         } finally {
@@ -108,6 +111,7 @@ class ScreenshotTest {
             it.screen = Screen.Tutor
             it.ask("Discriminant kya hota hai? Simple mein samjhao")
         }
+        shoot("desktop-tutor-hindi-chips", newState(), 1440, 900) { it.screen = Screen.Tutor }
         shoot("desktop-quiz", newState(), 1440, 900, settleMs = 4000) { it.startQuiz() }
         shoot("desktop-quiz-wrong", newState(), 1440, 900, settleMs = 5000) { s ->
             s.startQuiz()

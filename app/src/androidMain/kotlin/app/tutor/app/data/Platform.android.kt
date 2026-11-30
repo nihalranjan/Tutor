@@ -47,4 +47,7 @@ actual object Platform {
 
     /** Big cores only: on phones, small cores slow llama.cpp down. */
     actual fun recommendedThreads(): Int = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(2, 4)
+
+    /** Android ships Noto Devanagari as a system fallback font. */
+    actual fun uiFontFamily(): androidx.compose.ui.text.font.FontFamily? = null
 }

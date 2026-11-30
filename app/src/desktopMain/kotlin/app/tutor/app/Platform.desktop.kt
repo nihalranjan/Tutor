@@ -48,4 +48,12 @@ actual object Platform {
 
     /** Leave a couple of cores for the UI; llama.cpp gains little past physical cores. */
     actual fun recommendedThreads(): Int = (Runtime.getRuntime().availableProcessors() - 2).coerceIn(2, 8)
+
+    /** Bundled Noto Sans Devanagari (OFL) so Hindi renders on any desktop; Latin falls back to the system font. */
+    actual fun uiFontFamily(): androidx.compose.ui.text.font.FontFamily? = runCatching {
+        androidx.compose.ui.text.font.FontFamily(
+            androidx.compose.ui.text.platform.Font("fonts/NotoSansDevanagari.ttf", androidx.compose.ui.text.font.FontWeight.Normal),
+            androidx.compose.ui.text.platform.Font("fonts/NotoSansDevanagari.ttf", androidx.compose.ui.text.font.FontWeight.Bold),
+        )
+    }.getOrNull()
 }

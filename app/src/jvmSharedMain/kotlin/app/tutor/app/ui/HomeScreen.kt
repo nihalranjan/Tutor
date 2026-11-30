@@ -63,7 +63,7 @@ fun HomeScreen(state: AppState) {
     val chapter = state.chapter
     val t = LocalTutorColors.current
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val wide = maxWidth > 900.dp
+        val wide = maxWidth > 820.dp
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = if (wide) 40.dp else 20.dp, vertical = 28.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
@@ -123,7 +123,7 @@ fun HomeScreen(state: AppState) {
                         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("${i + 1}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.width(28.dp))
                             Text(item.conceptName, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                            Pill(item.reason, if (item.reason == "Weak area") t.bad else MaterialTheme.colorScheme.primary)
+                            Pill(item.reason, when (item.reason) { "Weak area" -> t.bad; "Not started" -> t.muted; else -> MaterialTheme.colorScheme.primary })
                         }
                     }
                 }

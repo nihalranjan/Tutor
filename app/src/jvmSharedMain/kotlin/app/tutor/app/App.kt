@@ -73,9 +73,19 @@ fun TutorApp(state: AppState, dark: Boolean? = null) {
                 containerColor = MaterialTheme.colorScheme.background,
                 snackbarHost = { SnackbarHost(snackbar) },
                 bottomBar = {
-                    if (!wide) NavigationBar {
+                    if (!wide) NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                         destinations.forEach { d ->
-                            NavigationBarItem(selected = state.screen == d.screen, onClick = { go(d.screen) }, icon = { Icon(d.icon, null) }, label = { Text(d.label) })
+                            NavigationBarItem(
+                                selected = state.screen == d.screen, onClick = { go(d.screen) },
+                                icon = { Icon(d.icon, null) }, label = { Text(d.label) },
+                                colors = androidx.compose.material3.NavigationBarItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                ),
+                            )
                         }
                     }
                 },
@@ -87,7 +97,17 @@ fun TutorApp(state: AppState, dark: Boolean? = null) {
                             Text("Tutor", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                             Spacer(Modifier.height(20.dp))
                             destinations.forEach { d ->
-                                NavigationRailItem(selected = state.screen == d.screen, onClick = { go(d.screen) }, icon = { Icon(d.icon, null) }, label = { Text(d.label) })
+                                NavigationRailItem(
+                                    selected = state.screen == d.screen, onClick = { go(d.screen) },
+                                    icon = { Icon(d.icon, null) }, label = { Text(d.label) },
+                                    colors = androidx.compose.material3.NavigationRailItemDefaults.colors(
+                                        selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    ),
+                                )
                             }
                         }
                     }
@@ -109,5 +129,6 @@ fun TutorApp(state: AppState, dark: Boolean? = null) {
             }
         }
     }
-    if (dark == null) TutorTheme { Surface { content() } } else TutorTheme(dark) { Surface { content() } }
+    val font = remember { app.tutor.app.data.Platform.uiFontFamily() }
+    if (dark == null) TutorTheme(fontFamily = font) { Surface { content() } } else TutorTheme(dark, font) { Surface { content() } }
 }

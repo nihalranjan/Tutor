@@ -49,7 +49,10 @@ class ProgressStore(private val clock: () -> Long = System::currentTimeMillis) {
                     PriorityPlanner.Candidate(m.conceptId, m.probability, weight, days)
                 },
                 daysToExam,
-            ).map { PriorityItem(it.conceptId, SampleCatalog.conceptName(it.conceptId), it.score, it.reason) }
+            ).map {
+                val untouched = all.first { m -> m.conceptId == it.conceptId }.attempts == 0
+                PriorityItem(it.conceptId, SampleCatalog.conceptName(it.conceptId), it.score, if (untouched) "Not started" else it.reason)
+            }
             val seen = all.filter { it.attempts > 0 }
             return StudentProgress(
                 studentId = studentId,

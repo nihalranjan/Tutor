@@ -15,4 +15,6 @@ expect object Platform {
     /** Lets a developer or tester point the app at a GGUF already on disk. Null if unsupported. */
     val pickModelFile: (() -> File?)?
     fun recommendedThreads(): Int
+    /** Font family able to render Hindi, when the platform lacks one. */
+    fun uiFontFamily(): androidx.compose.ui.text.font.FontFamily?
 }
