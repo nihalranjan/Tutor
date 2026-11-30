@@ -64,6 +64,8 @@ jobs:
   android:
     name: Android APK
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -81,3 +83,13 @@ jobs:
         with:
           name: tutor-debug-apk
           path: androidApp/build/outputs/apk/debug/*.apk
+      - name: Publish as the "latest debug build" pre-release (direct phone download)
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp androidApp/build/outputs/apk/debug/*.apk tutor-debug.apk
+          gh release delete debug-latest --yes --cleanup-tag || true
+          gh release create debug-latest tutor-debug.apk --prerelease --target "${GITHUB_SHA}" \
+            --title "Latest debug build (${GITHUB_REF_NAME})" \
+            --notes "Debug APK built from ${GITHUB_SHA}. For testing only; the AI model is not bundled. See README: Testing on a real phone."
