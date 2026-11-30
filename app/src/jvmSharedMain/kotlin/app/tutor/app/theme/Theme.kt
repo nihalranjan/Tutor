@@ -132,10 +132,6 @@ object Motion {
 }
 
 @Composable
-/** A font with Devanagari glyphs, bundled on desktop where the OS may not have one. Null = system font. */
-val LocalHindiCapableFont = staticCompositionLocalOf<FontFamily?> { null }
-
-@Composable
 fun TutorTheme(dark: Boolean = isSystemInDarkTheme(), fontFamily: FontFamily? = null, content: @Composable () -> Unit) {
     val extra = if (dark) {
         TutorColors(Palette.Green400, Palette.Red400, Palette.Orange400, Palette.Indigo950, Palette.Slate400, Palette.InkSurface, Palette.Indigo50)

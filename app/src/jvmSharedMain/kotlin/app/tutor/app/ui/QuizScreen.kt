@@ -136,7 +136,7 @@ private fun QuestionCard(state: AppState, q: Question) {
                 q.skills.take(2).forEach { Pill(it.label, t.muted) }
             }
             Spacer(Modifier.height(16.dp))
-            Text(q.prompt.prettyMath(), style = MaterialTheme.typography.titleLarge)
+            RichText(q.prompt, style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(18.dp))
             when (q.type) {
                 QuestionType.MCQ -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -156,7 +156,7 @@ private fun QuestionCard(state: AppState, q: Question) {
                 Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.Top) {
                     Icon(Icons.Filled.Lightbulb, null, tint = t.accent)
                     Spacer(Modifier.width(8.dp))
-                    Text(q.hint.orEmpty().prettyMath(), style = MaterialTheme.typography.bodyLarge)
+                    RichText(q.hint.orEmpty(), style = MaterialTheme.typography.bodyLarge)
                 }
             }
         }
@@ -201,7 +201,7 @@ private fun OptionRow(state: AppState, q: Question, index: Int, text: String, lo
         Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             RadioButton(selected = selected, onClick = null)
             Spacer(Modifier.width(8.dp))
-            Text(text.prettyMath(), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            RichText(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
             if (locked && isRight) Icon(Icons.Filled.CheckCircle, "Correct answer", tint = t.good)
             if (locked && selected && !isRight) Icon(Icons.Filled.Cancel, "Your answer", tint = t.bad)
         }
@@ -238,7 +238,7 @@ private fun Feedback(state: AppState, checked: QuizFeedback.Checked) {
                 AnimatedVisibility(shown, enter = fadeIn(tween(240)) + slideInVertically(tween(240)) { it / 3 }) {
                     Row(Modifier.padding(vertical = 4.dp)) {
                         Text("${i + 1}.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.width(28.dp))
-                        Text(s.prettyMath(), style = MaterialTheme.typography.bodyLarge)
+                        RichText(s, style = MaterialTheme.typography.bodyLarge)
                     }
                 }
             }

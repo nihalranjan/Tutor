@@ -79,6 +79,9 @@ fun WhiteboardView(scene: WhiteboardScene, modifier: Modifier = Modifier, autoPl
     val t = LocalTutorColors.current
     val scheme = MaterialTheme.colorScheme
     val measurer = rememberTextMeasurer()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val boardStyle = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.SemiBold, fontFamily = MaterialTheme.typography.bodyLarge.fontFamily)
+    val math = remember(measurer, density) { ComposeMath(measurer, boardStyle, density) }
 
     LaunchedEffect(scene, step) {
         reveal.snapTo(0f)
@@ -126,7 +129,7 @@ fun WhiteboardView(scene: WhiteboardScene, modifier: Modifier = Modifier, autoPl
                 scene.steps.forEachIndexed { i, s ->
                     if (i > step) return@forEachIndexed
                     val p = if (i == step) reveal.value else 1f
-                    s.draw.forEach { shape -> drawShape(shape, p, colorOf(shape.color), measurer) }
+                    s.draw.forEach { shape -> drawShape(shape, p, colorOf(shape.color), measurer, math) }
                 }
             }
         }
@@ -176,7 +179,7 @@ fun WhiteboardView(scene: WhiteboardScene, modifier: Modifier = Modifier, autoPl
     }
 }
 
-private fun DrawScope.drawShape(s: Shape, p: Float, color: Color, measurer: androidx.compose.ui.text.TextMeasurer) {
+private fun DrawScope.drawShape(s: Shape, p: Float, color: Color, measurer: androidx.compose.ui.text.TextMeasurer, math: ComposeMath) {
     fun px(v: Double) = (v / 100.0 * size.width).toFloat()
     fun py(v: Double) = (v / 100.0 * size.height).toFloat()
     val stroke = 3.dp.toPx()
@@ -207,7 +210,14 @@ private fun DrawScope.drawShape(s: Shape, p: Float, color: Color, measurer: andr
         ShapeType.POINT -> drawCircle(color, radius = 6.dp.toPx() * p, center = Offset(px(s.x), py(s.y)))
         ShapeType.TEXT -> {
             val text = s.text.orEmpty()
-            if (text.isNotEmpty()) {
+            val latex = app.tutor.core.math.MathText.split(text).singleOrNull() as? app.tutor.core.math.TextPart.Math
+            if (latex != null) {
+                // A whole-label formula, e.g. "$\\frac{-b}{2a}$", is typeset like a textbook.
+                val box = math.layout.layout(latex.latex, 20.sp.toPx())
+                val x = px(s.x).coerceIn(0f, (size.width - box.width).coerceAtLeast(0f))
+                val y = py(s.y).coerceIn(0f, (size.height - box.height).coerceAtLeast(0f))
+                math.draw(this, box, Offset(x, y + box.ascent), color.copy(alpha = p))
+            } else if (text.isNotEmpty()) {
                 val style = TextStyle(color = color.copy(alpha = p), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 val layout = measurer.measure(text, style)
                 val x = px(s.x).coerceIn(0f, (size.width - layout.size.width).coerceAtLeast(0f))

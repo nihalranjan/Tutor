@@ -223,7 +223,7 @@ private fun Bubble(m: UiMessage, onWhiteboard: () -> Unit) {
                 modifier = Modifier.widthIn(max = 620.dp),
             ) {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp).semantics { if (!m.fromStudent) liveRegion = LiveRegionMode.Polite }) {
-                    if (m.text.isEmpty() && m.streaming) TypingDots() else Text(m.text, style = MaterialTheme.typography.bodyLarge)
+                    if (m.text.isEmpty() && m.streaming) TypingDots() else RichText(m.text, style = MaterialTheme.typography.bodyLarge)
                     if (m.whiteboard != null) {
                         Spacer(Modifier.height(10.dp))
                         TextButton(onClick = onWhiteboard, contentPadding = PaddingValues(horizontal = 0.dp)) {

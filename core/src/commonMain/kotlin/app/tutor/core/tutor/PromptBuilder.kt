@@ -51,12 +51,13 @@ object PromptBuilder {
         appendLine("- If the student is wrong, say what is right in their answer first, then correct it.")
         appendLine("- Use only the reference material below for facts, formulas and answers. If it does not cover the question, say so and suggest asking a teacher.")
         appendLine("- Never give a full answer to a quiz question; give a hint instead.")
+        appendLine("- Write every formula and expression in LaTeX: inline as \$...\$, important results on their own line as \$\$...\$\$. Example: \$x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}\$.")
         if (whiteboardEnabled) {
             appendLine("- When a picture helps (graphs, geometry, processes), add a whiteboard block after your text:")
             appendLine("```whiteboard")
             appendLine("""{"title":"...","steps":[{"say":"...","draw":[{"type":"text","x":10,"y":10,"text":"..."}]}]}""")
             appendLine("```")
-            appendLine("  Coordinates run 0 to 100. Shape types: text, line, arrow, rect, circle, point. Max 5 steps.")
+            appendLine("  Coordinates run 0 to 100. Shape types: text, line, arrow, rect, circle, point. Max 5 steps. A text label may be a LaTeX formula wrapped in \$...\$.")
         }
         if (passages.isNotEmpty()) {
             appendLine()

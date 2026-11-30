@@ -72,6 +72,7 @@ class TutorSession(
         val system = "You draw clear whiteboard explanations for a ${student.level.label.lowercase()} " +
             "${student.grade} student. Output only JSON. Coordinates 0-100, origin top-left. " +
             "Use 2 to 5 steps; each step adds a few shapes and one short sentence in 'say'. " +
+            "A text shape may hold a LaTeX formula wrapped in dollar signs, e.g. \$x^2 + 1\$. " +
             PromptBuilder.languageGuidance(language)
         val prompt = ChatTemplate.render(
             chatFormat,
