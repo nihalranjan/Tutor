@@ -47,6 +47,7 @@ private class ScriptedEngine : LlmEngine {
     override fun close() {}
 }
 
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 class ScreenshotTest {
     private lateinit var out: File
     private var server: io.ktor.server.engine.EmbeddedServer<*, *>? = null

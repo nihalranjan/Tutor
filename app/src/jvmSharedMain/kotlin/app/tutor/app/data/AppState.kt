@@ -171,6 +171,7 @@ class AppState(
             chatFormat = format
             contextLength = ctx
             modelName = name
+            modelReady = true
             session = null
             settings.setProperty("modelPath", file.absolutePath)
             settings.setProperty("modelName", name)
@@ -185,7 +186,9 @@ class AppState(
         }
     }
 
-    val modelReady: Boolean get() = engine.isLoaded
+    /** Observable copy of engine.isLoaded so screens update when the model finishes loading. */
+    var modelReady by mutableStateOf(engine.isLoaded)
+        private set
 
     fun studentContext(): StudentContext {
         val p = progress
