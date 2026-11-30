@@ -35,10 +35,17 @@ class ModelDownloader(
     private val client: HttpClient,
     private val modelsDir: File,
 ) {
-    fun finalFile(spec: ModelSpec) = File(modelsDir, "${spec.id}.gguf")
-    private fun partFile(spec: ModelSpec) = File(modelsDir, "${spec.id}.gguf.part")
+    private fun ext(spec: ModelSpec) = if (spec.url.substringBefore('?').endsWith(".bin")) "bin" else "gguf"
+    fun finalFile(spec: ModelSpec) = File(modelsDir, "${spec.id}.${ext(spec)}")
+    private fun partFile(spec: ModelSpec) = File(modelsDir, "${spec.id}.${ext(spec)}.part")
 
-    fun isInstalled(spec: ModelSpec): Boolean = finalFile(spec).let { it.exists() && it.length() == spec.sizeBytes }
+    /**
+     * A spec with sizeBytes 0 and a blank sha256 is "unpinned" (for example a speech model taken
+     * straight from its public source): the size comes from the server and no checksum is checked.
+     */
+    fun isInstalled(spec: ModelSpec): Boolean = finalFile(spec).let {
+        it.exists() && (if (spec.sizeBytes > 0) it.length() == spec.sizeBytes else it.length() > 0)
+    }
 
     fun download(spec: ModelSpec): Flow<DownloadState> = channelFlow {
         modelsDir.mkdirs()
@@ -49,12 +56,13 @@ class ModelDownloader(
         }
         val part = partFile(spec)
         var have = if (part.exists()) part.length() else 0L
-        if (have > spec.sizeBytes) {
+        var total = spec.sizeBytes
+        if (total > 0 && have > total) {
             part.delete()
             have = 0
         }
 
-        if (have < spec.sizeBytes) {
+        if (total <= 0 || have < total) {
             try {
                 client.prepareGet(spec.url) {
                     if (have > 0) header(HttpHeaders.Range, "bytes=$have-")
@@ -66,6 +74,7 @@ class ModelDownloader(
                     // A server that ignores Range sends the whole file again: start over.
                     val append = have > 0 && response.status == HttpStatusCode.PartialContent
                     if (!append) have = 0
+                    if (total <= 0) total = (response.headers[HttpHeaders.ContentLength]?.toLongOrNull() ?: 0L) + have
                     val channel = response.bodyAsChannel()
                     FileOutputStream(part, append).use { out ->
                         val buf = ByteArray(256 * 1024)
@@ -76,9 +85,9 @@ class ModelDownloader(
                             if (n == 0) continue
                             out.write(buf, 0, n)
                             have += n
-                            if (have - lastReport >= 4 * 1024 * 1024 || have == spec.sizeBytes) {
+                            if (have - lastReport >= 4 * 1024 * 1024 || have == total) {
                                 lastReport = have
-                                send(DownloadState.Progress(have, spec.sizeBytes))
+                                send(DownloadState.Progress(have, total))
                             }
                         }
                     }
@@ -89,15 +98,14 @@ class ModelDownloader(
             }
         }
 
-        if (part.length() != spec.sizeBytes) {
-            if (part.length() > spec.sizeBytes) part.delete()
-            send(DownloadState.Failed("Download incomplete (${part.length()} of ${spec.sizeBytes} bytes)", retryable = true))
+        if (total > 0 && part.length() != total) {
+            if (part.length() > total) part.delete()
+            send(DownloadState.Failed("Download incomplete (${part.length()} of $total bytes)", retryable = true))
             return@channelFlow
         }
 
         send(DownloadState.Verifying)
-        val actual = sha256(part)
-        if (!actual.equals(spec.sha256, ignoreCase = true)) {
+        if (spec.sha256.isNotBlank() && !sha256(part).equals(spec.sha256, ignoreCase = true)) {
             part.delete()
             send(DownloadState.Failed("Checksum mismatch: the file was corrupted, please download again", retryable = true))
             return@channelFlow

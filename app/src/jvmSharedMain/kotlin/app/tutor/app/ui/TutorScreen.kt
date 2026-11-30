@@ -156,6 +156,7 @@ private fun ChatHeader(state: AppState) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            HandsFreeToggle(state)
             TextButton(onClick = { state.newChat() }) {
                 Icon(Icons.Filled.AddComment, null)
                 Spacer(Modifier.width(6.dp))
@@ -271,6 +272,7 @@ private fun Composer(state: AppState) {
             },
         )
         Spacer(Modifier.width(8.dp))
+        MicButton(state)
         IconButton(
             onClick = { state.drawOnWhiteboard(text.ifBlank { state.messages.lastOrNull { it.fromStudent }?.text ?: state.chapter?.title.orEmpty() }) },
             enabled = !state.generating && state.modelReady,

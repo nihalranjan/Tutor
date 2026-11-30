@@ -18,6 +18,27 @@ object AndroidContext {
     lateinit var app: Context
 }
 
+/** Bridges the runtime microphone permission prompt (owned by the Activity) to suspend code. */
+object AndroidMicPermission {
+    var launch: (() -> Unit)? = null
+    private var pending: CompletableDeferred<Boolean>? = null
+
+    fun onResult(granted: Boolean) {
+        pending?.complete(granted)
+        pending = null
+    }
+
+    internal suspend fun request(): Boolean {
+        if (AndroidContext.app.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) return true
+        val start = launch ?: return false
+        val d = CompletableDeferred<Boolean>()
+        pending?.complete(false)
+        pending = d
+        start()
+        return d.await()
+    }
+}
+
 /**
  * Bridges the system file picker (owned by the Activity) to suspend code. MainActivity sets
  * [launch] and reports the chosen document through [onResult].
@@ -46,7 +67,7 @@ object AndroidModelPicker {
         val name = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
             if (c.moveToFirst()) c.getString(0) else null
         } ?: "model.gguf"
-        require(name.endsWith(".gguf", ignoreCase = true)) { "Please choose a .gguf model file (you picked $name)." }
+        require(name.endsWith(".gguf", ignoreCase = true) || name.endsWith(".bin", ignoreCase = true)) { "Please choose a .gguf or .bin model file (you picked $name)." }
         val target = File(into, name)
         val size = resolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: -1L
         if (target.exists() && size > 0 && target.length() == size) return@withContext target
@@ -99,4 +120,9 @@ actual object Platform {
 
     /** Android ships Noto Devanagari as a system fallback font. */
     actual fun uiFontFamily(): androidx.compose.ui.text.font.FontFamily? = null
+
+    actual fun audioSource(): app.tutor.core.voice.AudioSource? = app.tutor.app.voice.AndroidAudioSource()
+    private val speech by lazy { app.tutor.app.voice.AndroidSpeech(AndroidContext.app) }
+    actual fun speechSynthesizer(): app.tutor.core.voice.SpeechSynthesizer? = speech
+    actual suspend fun requestMicPermission(): Boolean = AndroidMicPermission.request()
 }

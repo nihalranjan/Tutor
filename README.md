@@ -49,6 +49,22 @@ Android: open the project in Android Studio (with the NDK installed) and run `an
 
 Requirements: JDK 17+, CMake 3.22+, a C++17 compiler; Android SDK + NDK for the Android build.
 
+## Hands-free voice
+
+Students can talk to the tutor and answer quizzes by voice, in English, Hindi or Hinglish, fully
+offline:
+
+- **Listening:** whisper.cpp, built into the same native library as llama.cpp and sharing its ggml.
+  The speech model (Whisper small, about 190 MB; base, about 60 MB, on phones under 4 GB RAM) is
+  downloaded in the app from **AI model → Download voice**.
+- **Speaking:** the device's own offline voices: Android TextToSpeech (hi-IN, en-IN), `say` on
+  macOS, Windows speech, `espeak-ng` on Linux. Maths is read aloud naturally ("x squared minus 5x").
+- **Hands-free:** after each reply the tutor listens again. It stops after four silent turns to
+  save battery.
+- **Commands:** "next question" / "agla sawal", "option B", "my answer is minus 1.5", "hint do",
+  "phir se", "ruko", "board dikhao", "Hindi mein samjhao", "start quiz", "go home", "stop listening".
+  Anything else in the tutor goes to the AI as a question.
+
 ## Tests
 
 ```bash

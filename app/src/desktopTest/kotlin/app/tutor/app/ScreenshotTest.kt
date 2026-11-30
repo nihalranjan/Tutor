@@ -28,6 +28,16 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
+private object SilentSynth : app.tutor.core.voice.SpeechSynthesizer {
+    override val available = true
+    override suspend fun speak(text: String, language: app.tutor.core.tutor.TutorLanguage) {}
+    override fun stop() {}
+}
+
+private object SilentMic : app.tutor.core.voice.AudioSource {
+    override fun frames() = kotlinx.coroutines.flow.flowOf(FloatArray(480))
+}
+
 /** Scripted engine for UI tests only: replays a fixed tutor reply with a whiteboard. */
 private class ScriptedEngine : LlmEngine {
     override val isLoaded = true
@@ -74,6 +84,8 @@ class ScreenshotTest {
             ModelDownloader(http, Files.createTempDirectory("models").toFile()),
             engine = ScriptedEngine(),
             dispatcher = Dispatchers.Default,
+            synth = SilentSynth,
+            audio = SilentMic,
         )
     }
 
@@ -128,12 +140,25 @@ class ScreenshotTest {
                 s.openWhiteboard = s.messages.lastOrNull { it.whiteboard != null }?.whiteboard
             }.start()
         }
+        shoot("desktop-voice-tutor", newState(), 1440, 900, settleMs = 7000) { s ->
+            s.screen = Screen.Tutor
+            s.ask("Discriminant kya hota hai? Simple mein samjhao")
+            Thread {
+                Thread.sleep(3500)
+                s.openWhiteboard = null
+                s.voice.previewForScreenshots(app.tutor.app.data.VoicePhase.SPEAKING, "Discriminant kya hota hai? Simple mein samjhao", handsFree = true)
+            }.start()
+        }
         shoot("desktop-home-dark", newState(), 1440, 900, dark = true) { it.screen = Screen.Home }
         // Phone (portrait, 412x915 dp at 2.5x)
         shoot("phone-setup", newState(), 1030, 2288) { it.screen = Screen.Setup }
         // A phone that can't reach the server yet: the address field is shown.
         shoot("phone-setup-offline", newState("http://127.0.0.1:1"), 1030, 2288) { it.screen = Screen.Setup }
         shoot("phone-home", newState(), 1030, 2288) { it.screen = Screen.Home }
+        shoot("phone-voice-quiz", newState(), 1030, 2288, settleMs = 4000) { s ->
+            s.startQuiz()
+            s.voice.previewForScreenshots(app.tutor.app.data.VoicePhase.LISTENING, "Option B", handsFree = true, level = 0.7f)
+        }
         shoot("phone-tutor", newState(), 1030, 2288, settleMs = 6000) {
             it.screen = Screen.Tutor
             it.ask("Discriminant kya hota hai? Simple mein samjhao")

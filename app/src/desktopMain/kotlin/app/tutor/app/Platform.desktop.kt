@@ -40,8 +40,8 @@ actual object Platform {
 
     actual val pickModelFile: (suspend () -> File?)? = {
         val chooser = JFileChooser().apply {
-            dialogTitle = "Choose a GGUF model file"
-            fileFilter = FileNameExtensionFilter("GGUF models", "gguf")
+            dialogTitle = "Choose a model file"
+            fileFilter = FileNameExtensionFilter("Model files (.gguf, .bin)", "gguf", "bin")
         }
         if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) chooser.selectedFile else null
     }
@@ -56,4 +56,9 @@ actual object Platform {
             androidx.compose.ui.text.platform.Font("fonts/NotoSansDevanagari.ttf", androidx.compose.ui.text.font.FontWeight.Bold),
         )
     }.getOrNull()
+
+    actual fun audioSource(): app.tutor.core.voice.AudioSource? = app.tutor.app.voice.JavaSoundAudioSource()
+    actual fun speechSynthesizer(): app.tutor.core.voice.SpeechSynthesizer? =
+        app.tutor.app.voice.DesktopSpeech().takeIf { it.available }
+    actual suspend fun requestMicPermission(): Boolean = true
 }

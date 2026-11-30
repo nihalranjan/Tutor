@@ -107,6 +107,7 @@ private fun QuizHeader(state: AppState) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        if (state.voice.modelReady) HandsFreeToggle(state)
         AnimatedVisibility(state.quizStreak >= 2, enter = fadeIn() + slideInVertically { -it }) {
             val pop = remember { Animatable(0.6f) }
             LaunchedEffect(state.quizStreak) {
@@ -164,6 +165,7 @@ private fun QuestionCard(state: AppState, q: Question) {
         if (checked == null) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 PressButton("Check answer", { state.submitAnswer() }, enabled = state.answer.isNotBlank() && !state.submitting)
+                if (state.voice.modelReady) MicButton(state)
                 if (q.hint != null && state.hintsShown == 0) {
                     TextButton(onClick = { state.hintsShown = 1 }) {
                         Icon(Icons.Filled.Lightbulb, null)

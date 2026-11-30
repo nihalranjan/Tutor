@@ -69,14 +69,17 @@ fun HomeScreen(state: AppState) {
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             Enter(0) {
-                Column {
-                    Text("Namaste, Asha", style = MaterialTheme.typography.displaySmall)
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        if (p == null) "Loading your progress…" else "${chapter?.subject ?: ""} · ${chapter?.grade ?: ""} · ${chapter?.board ?: ""}",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Namaste, Asha", style = MaterialTheme.typography.displaySmall)
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            if (p == null) "Loading your progress…" else "${chapter?.subject ?: ""} · ${chapter?.grade ?: ""} · ${chapter?.board ?: ""}",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (state.voice.modelReady) HandsFreeToggle(state)
                 }
             }
 

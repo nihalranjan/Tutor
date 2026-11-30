@@ -43,6 +43,7 @@ import app.tutor.app.ui.HomeScreen
 import app.tutor.app.ui.QuizScreen
 import app.tutor.app.ui.SetupScreen
 import app.tutor.app.ui.TutorScreen
+import app.tutor.app.ui.VoiceDock
 
 private data class Dest(val screen: Screen, val label: String, val icon: ImageVector)
 
@@ -124,6 +125,11 @@ fun TutorApp(state: AppState, dark: Boolean? = null) {
                                 Screen.Quiz -> QuizScreen(state)
                             }
                         }
+                        VoiceDock(
+                            state,
+                            Modifier.align(androidx.compose.ui.Alignment.BottomCenter)
+                                .padding(start = 16.dp, end = 16.dp, bottom = if (state.screen == Screen.Tutor) 96.dp else 20.dp),
+                        )
                     }
                 }
             }

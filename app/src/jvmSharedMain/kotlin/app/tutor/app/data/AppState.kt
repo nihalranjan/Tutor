@@ -63,6 +63,9 @@ class AppState(
     private val engine: LlmEngine = LlamaCppEngine(),
     val studentId: String = "demo-student",
     dispatcher: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.Main,
+    recognizer: app.tutor.core.voice.SpeechRecognizer? = app.tutor.core.voice.WhisperRecognizer(),
+    synth: app.tutor.core.voice.SpeechSynthesizer? = runCatching { Platform.speechSynthesizer() }.getOrNull(),
+    audio: app.tutor.core.voice.AudioSource? = runCatching { Platform.audioSource() }.getOrNull(),
 ) {
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private val settingsFile = File(Platform.modelsDir().parentFile, "tutor.properties")
@@ -73,6 +76,13 @@ class AppState(
         private set
 
     init { api.baseUrl = serverUrl }
+
+    /** Hands-free voice: listening, commands and spoken replies. */
+    val voice = VoiceAssistant(
+        app = this, scope = scope, recognizer = recognizer, synth = synth, audio = audio, downloader = downloader,
+        setting = { settings.getProperty(it) },
+        saveSetting = { k, v -> settings.setProperty(k, v); saveSettings() },
+    )
 
     var screen by mutableStateOf(Screen.Setup)
     var online by mutableStateOf(true)
@@ -119,6 +129,7 @@ class AppState(
         scope.launch {
             device = runCatching { Platform.deviceProfile(Platform.modelsDir()) }.getOrNull()
             refreshOnline()
+            runCatching { voice.restore() }
             settings.getProperty("modelPath")?.let { path ->
                 val f = File(path)
                 if (f.exists()) {

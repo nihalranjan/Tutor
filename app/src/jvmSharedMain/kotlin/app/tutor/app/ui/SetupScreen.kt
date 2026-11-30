@@ -119,6 +119,7 @@ fun SetupScreen(state: AppState) {
                     Text(if (Platform.isMobile) "Use a model file already on this phone (.gguf)" else "Use a model file already on this computer (.gguf)")
                 }
             }
+            VoiceSetupCard(state)
             TextButton(onClick = { state.screen = Screen.Home }) { Text("Skip for now: practice quizzes work without the AI") }
             Spacer(Modifier.height(24.dp))
         }

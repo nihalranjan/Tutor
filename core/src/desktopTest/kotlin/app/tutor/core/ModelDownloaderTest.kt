@@ -85,5 +85,7 @@ class ModelDownloaderTest {
         LlamaNative.ensureLoaded()
         assertTrue(LlamaNative.nativeSystemInfo().isNotBlank())
         assertEquals(0L, LlamaNative.nativeLoad("/nonexistent.gguf", 512, 2, 0))
+        // Speech recognition lives in the same library.
+        assertEquals(0L, app.tutor.core.voice.WhisperNative.nativeLoad("/nonexistent.bin", 2))
     }
 }
