@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Headset
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.VoiceOverOff
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -96,7 +97,7 @@ fun MicButton(state: AppState, modifier: Modifier = Modifier) {
             when (v.phase) {
                 VoicePhase.TRANSCRIBING, VoicePhase.THINKING ->
                     CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.5.dp, color = scheme.onPrimary)
-                VoicePhase.SPEAKING -> Icon(Icons.Filled.Stop, null, tint = scheme.onPrimary)
+                VoicePhase.SPEAKING -> Icon(Icons.Filled.VoiceOverOff, null, tint = scheme.onPrimary)
                 else -> Icon(Icons.Filled.Mic, null, tint = if (active) scheme.onPrimary else scheme.onSecondaryContainer)
             }
         }
