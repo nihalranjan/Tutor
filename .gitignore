@@ -1,0 +1,17 @@
+.gradle/
+build/
+build-native/
+local.properties
+.idea/
+*.iml
+.DS_Store
+.kotlin/
+*.gguf
+*.gguf.part
+.cxx/
+captures/
+node_modules/
+
+# Taste skill (40 MB of web assets): restore with `npx skills experimental_install` from skills-lock.json
+.agents/
+.claude/skills/design-taste-frontend
