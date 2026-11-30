@@ -67,10 +67,10 @@ class ScreenshotTest {
         server?.stop(100, 500)
     }
 
-    private fun newState(): AppState {
+    private fun newState(server: String = "http://localhost:$port"): AppState {
         val http = HttpClient(OkHttp)
         return AppState(
-            ApiClient(http, "http://localhost:$port"),
+            ApiClient(http, server),
             ModelDownloader(http, Files.createTempDirectory("models").toFile()),
             engine = ScriptedEngine(),
             dispatcher = Dispatchers.Default,
@@ -120,14 +120,31 @@ class ScreenshotTest {
             s.answer = if (s.currentQuestion?.options?.isNotEmpty() == true) "3" else "999"
             s.submitAnswer()
         }
+        shoot("desktop-whiteboard", newState(), 1440, 900, settleMs = 9000) { s ->
+            s.screen = Screen.Tutor
+            s.ask("Discriminant kya hota hai? Simple mein samjhao")
+            Thread {
+                Thread.sleep(3000)
+                s.openWhiteboard = s.messages.lastOrNull { it.whiteboard != null }?.whiteboard
+            }.start()
+        }
         shoot("desktop-home-dark", newState(), 1440, 900, dark = true) { it.screen = Screen.Home }
         // Phone (portrait, 412x915 dp at 2.5x)
+        shoot("phone-setup", newState(), 1030, 2288) { it.screen = Screen.Setup }
+        // A phone that can't reach the server yet: the address field is shown.
+        shoot("phone-setup-offline", newState("http://127.0.0.1:1"), 1030, 2288) { it.screen = Screen.Setup }
         shoot("phone-home", newState(), 1030, 2288) { it.screen = Screen.Home }
         shoot("phone-tutor", newState(), 1030, 2288, settleMs = 6000) {
             it.screen = Screen.Tutor
             it.ask("Discriminant kya hota hai? Simple mein samjhao")
         }
         shoot("phone-quiz", newState(), 1030, 2288, settleMs = 4000) { it.startQuiz() }
+        shoot("phone-quiz-wrong", newState(), 1030, 2288, settleMs = 5000) { s ->
+            s.startQuiz()
+            Thread.sleep(300)
+            s.answer = if (s.currentQuestion?.options?.isNotEmpty() == true) "3" else "999"
+            s.submitAnswer()
+        }
         assertTrue(out.listFiles()!!.count { it.extension == "png" } >= 9)
     }
 }
