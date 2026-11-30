@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
@@ -36,6 +37,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import app.tutor.core.math.DrawOp
 import app.tutor.core.math.GlyphMetrics
@@ -77,7 +79,7 @@ fun MathFormula(latex: String, modifier: Modifier = Modifier, style: TextStyle =
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val ink = if (color != Color.Unspecified) color else style.color.takeIf { it != Color.Unspecified } ?: LocalContentColor.current
-    val sizePx = with(density) { style.fontSize.toPx() } * scale
+    val sizePx = with(density) { (if (style.fontSize.isSpecified) style.fontSize else 16.sp).toPx() } * scale
     val math = remember(measurer, style, density) { ComposeMath(measurer, style, density) }
     val box = remember(latex, sizePx, math) { math.layout.layout(latex, sizePx) }
     with(density) {
@@ -101,7 +103,7 @@ fun RichText(text: String, modifier: Modifier = Modifier, style: TextStyle = Loc
     val density = LocalDensity.current
     val ink = if (color != Color.Unspecified) color else style.color.takeIf { it != Color.Unspecified } ?: LocalContentColor.current
     val math = remember(measurer, style, density) { ComposeMath(measurer, style, density) }
-    val sizePx = with(density) { style.fontSize.toPx() }
+    val sizePx = with(density) { (if (style.fontSize.isSpecified) style.fontSize else 16.sp).toPx() }
 
     // Group into paragraphs: runs of plain + inline maths, separated by display maths.
     val parts = remember(text) { MathText.split(text) }
