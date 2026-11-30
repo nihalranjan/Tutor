@@ -1,6 +1,6 @@
 [versions]
 kotlin = "2.4.21"
-compose = "1.12.2"
+compose = "1.10.3"
 agp = "8.13.0"
 ktor = "3.6.2"
 coroutines = "1.11.0"

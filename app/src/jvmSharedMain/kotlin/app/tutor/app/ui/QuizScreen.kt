@@ -51,6 +51,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
@@ -231,7 +233,7 @@ private fun Feedback(state: AppState, checked: QuizFeedback.Checked) {
             Text("How to solve it", style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(8.dp))
             r.solutionSteps.forEachIndexed { i, s ->
-                var shown by androidx.compose.runtime.remember(r) { androidx.compose.runtime.mutableStateOf(false) }
+                var shown by remember(r) { mutableStateOf(false) }
                 LaunchedEffect(r) { kotlinx.coroutines.delay(120L * i); shown = true }
                 AnimatedVisibility(shown, enter = fadeIn(tween(240)) + slideInVertically(tween(240)) { it / 3 }) {
                     Row(Modifier.padding(vertical = 4.dp)) {
