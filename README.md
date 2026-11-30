@@ -36,6 +36,17 @@ CDN, choose **Use a model file already on this computer** and pick a GGUF file, 
 Android: open the project in Android Studio (with the NDK installed) and run `androidApp`, or
 `./gradlew :androidApp:assembleDebug`. The emulator reaches the local backend at `10.0.2.2:8080`.
 
+### Testing on a real phone
+
+1. Download the `tutor-debug-apk` artifact from the latest CI run and install it (allow installs
+   from unknown sources).
+2. Run `./gradlew :server:run` on your PC. It prints addresses such as `http://192.168.1.5:8080`.
+3. With the phone on the same Wi‑Fi, open **AI model** in the app, tap **Change** (or **Retry**
+   when offline), enter that address and tap **Connect**. Allow the server through your PC's firewall
+   if it can't connect.
+4. Copy a small GGUF model to the phone (e.g. `Qwen3-0.6B-Q4_K_M.gguf` or `Qwen3-1.7B-Q4_K_M.gguf`),
+   then tap **Use a model file already on this phone**. The app copies it into its own storage once.
+
 Requirements: JDK 17+, CMake 3.22+, a C++17 compiler; Android SDK + NDK for the Android build.
 
 ## Tests

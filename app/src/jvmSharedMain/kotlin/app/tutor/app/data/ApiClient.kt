@@ -22,7 +22,7 @@ import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 
 /** Online calls to the tutor backend: content, questions, progress. Small JSON, cheap. */
-class ApiClient(base: HttpClient, private val baseUrl: String) : ContentSource {
+class ApiClient(base: HttpClient, @Volatile var baseUrl: String) : ContentSource {
     private val http = base.config {
         install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) }
     }

@@ -12,8 +12,8 @@ expect object Platform {
     fun modelsDir(): File
     fun httpClient(): HttpClient
     fun defaultApiBaseUrl(): String
-    /** Lets a developer or tester point the app at a GGUF already on disk. Null if unsupported. */
-    val pickModelFile: (() -> File?)?
+    /** Lets a tester point the app at a GGUF already on the device. Null if unsupported. */
+    val pickModelFile: (suspend () -> File?)?
     fun recommendedThreads(): Int
     /** Font family able to render Hindi, when the platform lacks one. */
     fun uiFontFamily(): androidx.compose.ui.text.font.FontFamily?

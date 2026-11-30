@@ -38,7 +38,7 @@ actual object Platform {
 
     actual fun defaultApiBaseUrl(): String = System.getProperty("tutor.api") ?: System.getenv("TUTOR_API") ?: "http://localhost:8080"
 
-    actual val pickModelFile: (() -> File?)? = {
+    actual val pickModelFile: (suspend () -> File?)? = {
         val chooser = JFileChooser().apply {
             dialogTitle = "Choose a GGUF model file"
             fileFilter = FileNameExtensionFilter("GGUF models", "gguf")

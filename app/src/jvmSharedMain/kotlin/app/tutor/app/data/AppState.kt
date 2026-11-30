@@ -68,6 +68,12 @@ class AppState(
     private val settingsFile = File(Platform.modelsDir().parentFile, "tutor.properties")
     private val settings = Properties().apply { if (settingsFile.exists()) settingsFile.inputStream().use { load(it) } }
 
+    /** Where lessons, questions and progress come from. Editable so a phone can reach a PC on the same Wi‑Fi. */
+    var serverUrl by mutableStateOf(settings.getProperty("serverUrl") ?: api.baseUrl)
+        private set
+
+    init { api.baseUrl = serverUrl }
+
     var screen by mutableStateOf(Screen.Setup)
     var online by mutableStateOf(true)
     var banner by mutableStateOf<String?>(null)
@@ -137,11 +143,32 @@ class AppState(
             }
         } catch (e: Exception) {
             online = false
-            banner = "Can't reach the Tutor server. Lessons and quizzes need the internet; the AI itself runs on this device."
+            banner = "Can't reach the Tutor server at $serverUrl. Lessons and quizzes need it; the AI itself runs on this device."
         }
     }
 
     fun retryOnline() = scope.launch { refreshOnline() }
+
+    /** Accepts "192.168.1.5", "192.168.1.5:8080" or a full URL; saves it and reconnects. */
+    fun changeServer(input: String) {
+        var url = input.trim().trimEnd('/')
+        if (url.isEmpty()) return
+        if (!url.startsWith("http://") && !url.startsWith("https://")) url = "http://$url"
+        val hostPart = url.substringAfter("://")
+        if (url.startsWith("http://") && ':' !in hostPart.substringBefore('/')) url = url.replaceFirst(hostPart.substringBefore('/'), hostPart.substringBefore('/') + ":8080")
+        serverUrl = url
+        api.baseUrl = url
+        settings.setProperty("serverUrl", url)
+        saveSettings()
+        retryOnline()
+    }
+
+    private fun saveSettings() {
+        runCatching {
+            settingsFile.parentFile.mkdirs()
+            settingsFile.outputStream().use { settings.store(it, "Tutor settings") }
+        }
+    }
 
     fun startDownload(spec: ModelSpec) {
         downloadJob?.cancel()
@@ -159,9 +186,21 @@ class AppState(
     }
 
     fun useLocalModelFile() {
-        val f = Platform.pickModelFile?.invoke() ?: return
-        val format = if (f.name.contains("gemma", ignoreCase = true)) ChatFormat.GEMMA else ChatFormat.CHATML_QWEN3
-        scope.launch { loadModel(f, f.nameWithoutExtension, format) }
+        val pick = Platform.pickModelFile ?: return
+        scope.launch {
+            modelLoading = true
+            val f = try {
+                pick()
+            } catch (e: Exception) {
+                banner = e.message ?: "Couldn't open that file."
+                null
+            } finally {
+                modelLoading = false
+            }
+            if (f == null) return@launch
+            val format = if (f.name.contains("gemma", ignoreCase = true)) ChatFormat.GEMMA else ChatFormat.CHATML_QWEN3
+            loadModel(f, f.nameWithoutExtension, format)
+        }
     }
 
     private suspend fun loadModel(file: File, name: String, format: ChatFormat, ctx: Int = 4096) {
@@ -176,8 +215,7 @@ class AppState(
             settings.setProperty("modelPath", file.absolutePath)
             settings.setProperty("modelName", name)
             settings.setProperty("chatFormat", format.name)
-            settingsFile.parentFile.mkdirs()
-            settingsFile.outputStream().use { settings.store(it, "Tutor settings") }
+            saveSettings()
             if (screen == Screen.Setup) screen = Screen.Home
         } catch (e: Throwable) {
             banner = "Could not load the model: ${e.message}"

@@ -35,6 +35,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Button
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -84,19 +89,7 @@ fun SetupScreen(state: AppState) {
                 }
             }
 
-            if (!state.online) {
-                SectionCard {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.WifiOff, null, tint = LocalTutorColors.current.bad)
-                        Spacer(Modifier.size(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text("You're offline", style = MaterialTheme.typography.titleMedium)
-                            Text("Connect to the internet to see the models for this device.", style = MaterialTheme.typography.bodyMedium)
-                        }
-                        TextButton(onClick = { state.retryOnline() }) { Text("Retry") }
-                    }
-                }
-            }
+            ServerCard(state)
 
             val manifest = state.manifest
             if (manifest != null) {
@@ -123,7 +116,7 @@ fun SetupScreen(state: AppState) {
                 TextButton(onClick = { state.useLocalModelFile() }, modifier = Modifier.align(Alignment.Start)) {
                     Icon(Icons.Filled.FolderOpen, null)
                     Spacer(Modifier.size(8.dp))
-                    Text("Use a model file already on this computer (.gguf)")
+                    Text(if (Platform.isMobile) "Use a model file already on this phone (.gguf)" else "Use a model file already on this computer (.gguf)")
                 }
             }
             TextButton(onClick = { state.screen = Screen.Home }) { Text("Skip for now: practice quizzes work without the AI") }
@@ -217,6 +210,49 @@ private fun DownloadPanel(state: AppState) {
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Text("Wi-Fi recommended. You can keep using the app while it downloads.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+/** Shows whether lessons can load, and lets a tester point the app at another server (e.g. a PC on the same Wi‑Fi). */
+@Composable
+private fun ServerCard(state: AppState) {
+    var editing by remember { mutableStateOf(!state.online) }
+    var draft by remember(state.serverUrl) { mutableStateOf(state.serverUrl) }
+    SectionCard {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    if (state.online) Icons.Filled.CheckCircle else Icons.Filled.WifiOff, null,
+                    tint = if (state.online) LocalTutorColors.current.good else LocalTutorColors.current.bad,
+                )
+                Spacer(Modifier.size(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(if (state.online) "Lessons connected" else "Can't reach the lessons server", style = MaterialTheme.typography.titleMedium)
+                    Text(state.serverUrl, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                TextButton(onClick = { if (state.online) editing = !editing else state.retryOnline() }) {
+                    Text(if (state.online) (if (editing) "Close" else "Change") else "Retry")
+                }
+            }
+            if (editing || !state.online) {
+                Text(
+                    "Testing on a phone? Run the server on your PC, then type the address it prints, like 192.168.1.5:8080. Phone and PC must be on the same Wi‑Fi.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(
+                        value = draft,
+                        onValueChange = { draft = it },
+                        label = { Text("Server address") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(Modifier.size(12.dp))
+                    Button(onClick = { state.changeServer(draft); editing = false }) { Text("Connect") }
+                }
             }
         }
     }

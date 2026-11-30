@@ -4,8 +4,10 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import app.tutor.app.TutorApp
 import app.tutor.app.data.AndroidContext
+import app.tutor.app.data.AndroidModelPicker
 import app.tutor.app.data.ApiClient
 import app.tutor.app.data.AppState
 import app.tutor.app.data.Platform
@@ -17,8 +19,14 @@ class MainActivity : ComponentActivity() {
         AppState(ApiClient(http, Platform.defaultApiBaseUrl()), ModelDownloader(http, Platform.modelsDir()))
     }
 
+    private val openModel = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        AndroidModelPicker.onResult(uri)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         AndroidContext.app = applicationContext
+        // GGUF has no registered MIME type, so allow any file and check the name after picking.
+        AndroidModelPicker.launch = { openModel.launch(arrayOf("*/*")) }
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent { TutorApp(state) }

@@ -26,7 +26,15 @@ private val json = Json {
 
 fun main() {
     val port = System.getenv("PORT")?.toIntOrNull() ?: 8080
-    embeddedServer(Netty, port = port, module = Application::tutorModule).start(wait = true)
+    // Print the addresses a phone on the same Wi‑Fi can use in the app's "Content server" field.
+    runCatching {
+        java.net.NetworkInterface.getNetworkInterfaces().toList()
+            .filter { it.isUp && !it.isLoopback }
+            .flatMap { it.inetAddresses.toList() }
+            .filterIsInstance<java.net.Inet4Address>()
+            .forEach { println("Tutor server: http://${it.hostAddress}:$port") }
+    }
+    embeddedServer(Netty, port = port, host = "0.0.0.0", module = Application::tutorModule).start(wait = true)
 }
 
 fun Application.tutorModule(store: ProgressStore = ProgressStore()) {

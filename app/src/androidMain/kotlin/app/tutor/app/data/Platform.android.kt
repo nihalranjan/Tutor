@@ -7,10 +7,57 @@ import app.tutor.core.model.DeviceProfile
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.android.Android
 import java.io.File
+import android.net.Uri
+import android.provider.OpenableColumns
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Set once from the Application/Activity before the UI starts. */
 object AndroidContext {
     lateinit var app: Context
+}
+
+/**
+ * Bridges the system file picker (owned by the Activity) to suspend code. MainActivity sets
+ * [launch] and reports the chosen document through [onResult].
+ */
+object AndroidModelPicker {
+    var launch: (() -> Unit)? = null
+    private var pending: CompletableDeferred<Uri?>? = null
+
+    fun onResult(uri: Uri?) {
+        pending?.complete(uri)
+        pending = null
+    }
+
+    internal suspend fun pick(): Uri? {
+        val start = launch ?: return null
+        val d = CompletableDeferred<Uri?>()
+        pending?.complete(null)
+        pending = d
+        start()
+        return d.await()
+    }
+
+    /** llama.cpp needs a real file path, so copy the picked document into the models folder. */
+    internal suspend fun importModel(uri: Uri, into: File): File = withContext(Dispatchers.IO) {
+        val resolver = AndroidContext.app.contentResolver
+        val name = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+            if (c.moveToFirst()) c.getString(0) else null
+        } ?: "model.gguf"
+        require(name.endsWith(".gguf", ignoreCase = true)) { "Please choose a .gguf model file (you picked $name)." }
+        val target = File(into, name)
+        val size = resolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: -1L
+        if (target.exists() && size > 0 && target.length() == size) return@withContext target
+        val tmp = File(into, "$name.part")
+        resolver.openInputStream(uri).use { input ->
+            requireNotNull(input) { "Couldn't read $name." }
+            tmp.outputStream().use { input.copyTo(it, 1 shl 20) }
+        }
+        tmp.renameTo(target)
+        target
+    }
 }
 
 actual object Platform {
@@ -40,10 +87,12 @@ actual object Platform {
         }
     }
 
-    /** 10.0.2.2 is the host computer from the Android emulator. Replaced by the real API URL per build. */
+    /** 10.0.2.2 is the host computer from the Android emulator. On a real phone, set the PC's address in the app. */
     actual fun defaultApiBaseUrl(): String = "http://10.0.2.2:8080"
 
-    actual val pickModelFile: (() -> File?)? = null
+    actual val pickModelFile: (suspend () -> File?)? = {
+        AndroidModelPicker.pick()?.let { AndroidModelPicker.importModel(it, modelsDir()) }
+    }
 
     /** Big cores only: on phones, small cores slow llama.cpp down. */
     actual fun recommendedThreads(): Int = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(2, 4)
