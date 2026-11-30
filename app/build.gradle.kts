@@ -63,7 +63,8 @@ kotlin {
             val androidMain by getting {
                 dependencies {
                     implementation(libs.kotlinx.coroutines.android)
-                    implementation(libs.ktor.client.okhttp)
+                    // OkHttp 5 needs compileSdk 37; the platform HTTP engine is enough here.
+                    implementation(libs.ktor.client.android)
                 }
             }
         }

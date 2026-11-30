@@ -13,6 +13,8 @@ jobs:
   core-server-desktop:
     name: Core, server and desktop UI
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     env:
       # Build without the Android SDK here; the android job covers it.
       ANDROID_HOME: ""
@@ -41,6 +43,17 @@ jobs:
           name: screenshots
           path: app/build/screenshots/*.png
           if-no-files-found: ignore
+      - name: Publish screenshots to the ci-screenshots branch
+        if: github.event_name == 'push'
+        run: |
+          mkdir -p /tmp/shots && cp app/build/screenshots/*.png /tmp/shots/
+          cd /tmp/shots
+          git init -q -b ci-screenshots
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          echo "Screenshots from ${GITHUB_SHA} on ${GITHUB_REF_NAME}" > README.md
+          git add -A && git commit -qm "Screenshots for ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" ci-screenshots
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v4

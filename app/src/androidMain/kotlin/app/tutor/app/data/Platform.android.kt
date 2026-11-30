@@ -5,7 +5,7 @@ import android.content.Context
 import android.os.Build
 import app.tutor.core.model.DeviceProfile
 import io.ktor.client.HttpClient
-import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.engine.android.Android
 import java.io.File
 
 /** Set once from the Application/Activity before the UI starts. */
@@ -33,7 +33,12 @@ actual object Platform {
     actual fun modelsDir(): File =
         File(AndroidContext.app.getExternalFilesDir(null) ?: AndroidContext.app.filesDir, "models").apply { mkdirs() }
 
-    actual fun httpClient(): HttpClient = HttpClient(OkHttp)
+    actual fun httpClient(): HttpClient = HttpClient(Android) {
+        engine {
+            connectTimeout = 15_000
+            socketTimeout = 60_000
+        }
+    }
 
     /** 10.0.2.2 is the host computer from the Android emulator. Replaced by the real API URL per build. */
     actual fun defaultApiBaseUrl(): String = "http://10.0.2.2:8080"

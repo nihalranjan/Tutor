@@ -39,7 +39,6 @@ kotlin {
         }
         getByName("jvmSharedMain").dependencies {
             api(libs.ktor.client.core)
-            implementation(libs.ktor.client.okhttp)
         }
         val desktopTest by getting {
             dependencies { implementation(libs.ktor.client.mock) }
