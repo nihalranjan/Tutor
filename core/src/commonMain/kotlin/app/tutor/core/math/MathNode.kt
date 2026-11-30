@@ -74,6 +74,7 @@ class MathParser private constructor(private val src: String) {
             val atom = parseAtom() ?: continue
             items += attachScripts(atom)
         }
+        unarySigns(items)
         return if (items.size == 1) items[0] else MathNode.Row(items)
     }
 
@@ -112,6 +113,22 @@ class MathParser private constructor(private val src: String) {
         val row = parseRow(stopAt = '}')
         if (peek() == '}') i++
         return row
+    }
+
+    /** A sign at the start, or after an operator, opening bracket or comma, is unary: no operator spacing. */
+    private val unaryCandidates = setOf("−", "+", "±", "∓")
+    private val openers = setOf("(", "[", "{", ",")
+
+    private fun unarySigns(items: MutableList<MathNode>) {
+        for (k in items.indices) {
+            val g = items[k] as? MathNode.Glyph ?: continue
+            if (!g.op || g.text !in unaryCandidates) continue
+            val prev = items.getOrNull(k - 1)
+            val unary = prev == null ||
+                (prev is MathNode.Glyph && (prev.op || prev.text in openers)) ||
+                (prev is MathNode.Row && (prev.items.firstOrNull() as? MathNode.Glyph)?.text == ",")
+            if (unary) items[k] = g.copy(op = false)
+        }
     }
 
     private fun parseAtom(): MathNode? {

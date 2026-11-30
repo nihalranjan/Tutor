@@ -24,7 +24,7 @@ class MathTest {
         val num = frac.num as MathNode.Row
         assertTrue(num.items.any { it is MathNode.Sqrt })
         assertTrue(num.items.any { it == MathNode.Glyph("±", op = true) })
-        assertTrue(num.items.first() == MathNode.Glyph("−", op = true))
+        assertTrue(num.items.first() == MathNode.Glyph("−", op = false)) // unary minus
     }
 
     @Test
@@ -89,5 +89,13 @@ class MathTest {
         assertTrue((parts.last() as TextPart.Plain).text.contains("\$5"))
         assertEquals(listOf(TextPart.Plain("no maths")), MathText.split("no maths"))
         assertEquals(TextPart.Math("a+b", false), MathText.split("\\(a+b\\)").single())
+    }
+
+    @Test fun leadingAndAfterRelationMinusIsUnary() {
+        val row = MathParser.parse("x = -3 - y") as MathNode.Row
+        val minuses = row.items.filterIsInstance<MathNode.Glyph>().filter { it.text == "−" }
+        assertEquals(listOf(false, true), minuses.map { it.op })
+        val lead = MathParser.parse("-12") as MathNode.Row
+        assertEquals(false, (lead.items.first() as MathNode.Glyph).op)
     }
 }

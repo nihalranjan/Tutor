@@ -34,13 +34,14 @@ private class ScriptedEngine : LlmEngine {
     override val lastStats: GenerationStats? = null
     override suspend fun load(modelPath: String, config: EngineConfig) {}
     override fun generate(prompt: String, params: GenerationParams): Flow<String> = flow {
-        val reply = "Dekho, discriminant D = b² − 4ac batata hai ki roots kaise honge.\n\n" +
-            "• D > 0: do alag real roots\n• D = 0: dono roots barabar\n• D < 0: koi real root nahi\n\n" +
-            "Chalo check karte hain: x² − 6x + 9 = 0 ka D kya hoga?\n" +
+        val reply = "Dekho, discriminant batata hai ki roots kaise honge:\n\n" +
+            "\$\$D = b^2 - 4ac, \\quad x = \\frac{-b \\pm \\sqrt{D}}{2a}\$\$\n\n" +
+            "• \$D > 0\$: do alag real roots\n• \$D = 0\$: dono roots barabar\n• \$D < 0\$: koi real root nahi\n\n" +
+            "Chalo check karte hain: \$x^2 - 6x + 9 = 0\$ ka \$D\$ kya hoga?\n" +
             "```whiteboard\n{\"title\":\"Discriminant and the parabola\",\"steps\":[" +
             "{\"say\":\"Yeh x-axis hai.\",\"draw\":[{\"type\":\"arrow\",\"x\":5,\"y\":70,\"x2\":95,\"y2\":70,\"color\":\"muted\"}]}," +
-            "{\"say\":\"D > 0: parabola axis ko do jagah kaatta hai.\",\"draw\":[{\"type\":\"point\",\"x\":22,\"y\":70,\"color\":\"good\"},{\"type\":\"point\",\"x\":42,\"y\":70,\"color\":\"good\"},{\"type\":\"text\",\"x\":20,\"y\":15,\"text\":\"D > 0\",\"color\":\"primary\"}]}," +
-            "{\"say\":\"D = 0: sirf ek jagah chhoota hai.\",\"draw\":[{\"type\":\"point\",\"x\":64,\"y\":70,\"color\":\"accent\"},{\"type\":\"text\",\"x\":56,\"y\":15,\"text\":\"D = 0\",\"color\":\"primary\"}]}" +
+            "{\"say\":\"D > 0: parabola axis ko do jagah kaatta hai.\",\"draw\":[{\"type\":\"point\",\"x\":22,\"y\":70,\"color\":\"good\"},{\"type\":\"point\",\"x\":42,\"y\":70,\"color\":\"good\"},{\"type\":\"text\",\"x\":20,\"y\":15,\"text\":\"\$D > 0\$\",\"color\":\"primary\"}]}," +
+            "{\"say\":\"D = 0: sirf ek jagah chhoota hai.\",\"draw\":[{\"type\":\"point\",\"x\":64,\"y\":70,\"color\":\"accent\"},{\"type\":\"text\",\"x\":56,\"y\":15,\"text\":\"\$D = 0\$\",\"color\":\"primary\"}]}" +
             "]}\n```"
         for (piece in reply.chunked(6)) emit(piece)
     }
