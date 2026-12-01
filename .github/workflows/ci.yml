@@ -117,6 +117,9 @@ jobs:
       - name: List output
         shell: pwsh
         run: Get-ChildItem -Recurse app/build/compose/binaries | Select-Object FullName, Length
+      - name: Portable ZIP (no installer; unzip anywhere, e.g. a drive other than C:)
+        shell: pwsh
+        run: Compress-Archive -Path app/build/compose/binaries/main/app/Tutor -DestinationPath Tutor-Windows-Portable.zip
       - uses: actions/upload-artifact@v4
         with:
           name: tutor-windows-msi
@@ -129,6 +132,6 @@ jobs:
         run: |
           cp app/build/compose/binaries/main/msi/*.msi Tutor-Setup.msi
           gh release delete desktop-latest --yes --cleanup-tag || true
-          gh release create desktop-latest Tutor-Setup.msi --prerelease --target "${GITHUB_SHA}" \
+          gh release create desktop-latest Tutor-Setup.msi Tutor-Windows-Portable.zip --prerelease --target "${GITHUB_SHA}" \
             --title "Latest Windows build (${GITHUB_REF_NAME})" \
             --notes "Windows installer built from ${GITHUB_SHA}. Installs for the current user (no admin). The AI and voice models download inside the app."
