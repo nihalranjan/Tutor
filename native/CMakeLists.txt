@@ -19,9 +19,30 @@ set(LLAMA_BUILD_APP OFF CACHE BOOL "" FORCE)
 set(LLAMA_BUILD_UI OFF CACHE BOOL "" FORCE)
 set(LLAMA_CURL OFF CACHE BOOL "" FORCE)
 set(GGML_OPENMP OFF CACHE BOOL "" FORCE)
-if(ANDROID)
-    # Portable ARM build; GPU (Vulkan/OpenCL) is enabled per device class in a later phase.
+# Never tune for the build machine: the library ships to students' PCs and phones.
+# TUTOR_NATIVE=ON gives a faster build for this machine only (local experiments).
+option(TUTOR_NATIVE "Optimise for the CPU of the build machine" OFF)
+if(TUTOR_NATIVE AND NOT ANDROID)
+    set(GGML_NATIVE ON CACHE BOOL "" FORCE)
+else()
     set(GGML_NATIVE OFF CACHE BOOL "" FORCE)
+    if(NOT ANDROID AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64|x64)$")
+        # Baseline for desktops: AVX2 + FMA + F16C (Intel Haswell 2013+, AMD Zen / Excavator+).
+        # AVX-512 stays off so the library runs on common laptop CPUs.
+        set(GGML_AVX ON CACHE BOOL "" FORCE)
+        set(GGML_AVX2 ON CACHE BOOL "" FORCE)
+        set(GGML_FMA ON CACHE BOOL "" FORCE)
+        set(GGML_F16C ON CACHE BOOL "" FORCE)
+        set(GGML_BMI2 ON CACHE BOOL "" FORCE)
+        set(GGML_AVX512 OFF CACHE BOOL "" FORCE)
+        set(GGML_AVX512_VBMI OFF CACHE BOOL "" FORCE)
+        set(GGML_AVX512_VNNI OFF CACHE BOOL "" FORCE)
+        set(GGML_AVX512_BF16 OFF CACHE BOOL "" FORCE)
+        set(GGML_AVX_VNNI OFF CACHE BOOL "" FORCE)
+        set(GGML_AMX_TILE OFF CACHE BOOL "" FORCE)
+        set(GGML_AMX_INT8 OFF CACHE BOOL "" FORCE)
+        set(GGML_AMX_BF16 OFF CACHE BOOL "" FORCE)
+    endif()
 endif()
 
 add_subdirectory(llama.cpp EXCLUDE_FROM_ALL)

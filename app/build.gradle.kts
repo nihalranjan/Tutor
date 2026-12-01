@@ -117,7 +117,8 @@ val bundleNative by tasks.registering(Copy::class) {
 compose.desktop {
     application {
         mainClass = "app.tutor.app.MainKt"
-        jvmArgs += listOf("-Djava.library.path=${nativeBuildDir.get().asFile.absolutePath}", "-Xss4m")
+        // No build-machine paths here: they end up in the installed app's Tutor.cfg. The installed
+        // app finds the library in its resources folder; `run` gets the build folder below.
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Dmg, TargetFormat.Deb)
             packageName = "Tutor"
@@ -137,6 +138,10 @@ compose.desktop {
             }
         }
     }
+}
+
+tasks.withType<JavaExec>().matching { it.name == "run" }.configureEach {
+    jvmArgs("-Djava.library.path=${nativeBuildDir.get().asFile.absolutePath}")
 }
 
 tasks.matching { it.name == "prepareAppResources" }.configureEach { dependsOn(bundleNative) }
