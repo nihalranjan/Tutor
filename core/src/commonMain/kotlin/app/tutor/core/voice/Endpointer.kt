@@ -9,7 +9,7 @@ import kotlin.math.sqrt
  */
 class Endpointer(
     private val sampleRate: Int = SAMPLE_RATE,
-    private val endSilenceMs: Int = 900,
+    private val endSilenceMs: Int = 700,
     private val minSpeechMs: Int = 250,
     private val maxSpeechMs: Int = 20_000,
     private val noSpeechTimeoutMs: Int = 8_000,

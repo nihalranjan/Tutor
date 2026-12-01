@@ -31,6 +31,34 @@ object SpokenText {
     fun sentences(text: String): List<String> =
         text.split(Regex("(?<=[.?!।])\\s+|\\n+")).map { it.trim() }.filter { it.any(Char::isLetterOrDigit) }
 
+    /**
+     * How much of a reply that is still being written can be spoken now: up to the last finished
+     * sentence that is not inside a maths span or a code/whiteboard block.
+     */
+    fun speakableLength(text: String): Int {
+        var best = 0
+        var dollars = 0
+        var fences = 0
+        var i = 0
+        while (i < text.length) {
+            val c = text[i]
+            if (text.startsWith("```", i)) { fences++; i += 3; continue }
+            if (fences % 2 == 1) { i++; continue }
+            if (c == '\\' ) { i += 2; continue }
+            if (c == '$') dollars++
+            val end = c == '.' || c == '?' || c == '!' || c == '।' || c == '\n'
+            if (end && dollars % 2 == 0) {
+                val next = text.getOrNull(i + 1)
+                // "2.5" is not a sentence end; a sentence ends before a space, newline or end.
+                if (c == '\n' || next == ' ' || next == '\n') best = i + 1
+            }
+            i++
+        }
+        // Never split inside an unfinished code block.
+        if (fences % 2 == 1) best = minOf(best, text.lastIndexOf("```").coerceAtLeast(0))
+        return best
+    }
+
     fun speakMath(latex: String, hindi: Boolean): String =
         MathSpeaker(hindi).say(MathParser.parse(latex)).replace(Regex("\\s+"), " ").trim()
 }

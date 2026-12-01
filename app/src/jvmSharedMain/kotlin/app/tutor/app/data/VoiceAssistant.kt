@@ -7,6 +7,7 @@ import androidx.compose.runtime.snapshotFlow
 import app.tutor.core.model.DownloadState
 import app.tutor.core.model.ModelDownloader
 import app.tutor.core.model.ModelSpec
+import app.tutor.core.tutor.LanguageDetector
 import app.tutor.core.tutor.TutorLanguage
 import app.tutor.core.voice.AudioSource
 import app.tutor.core.voice.Endpointer
@@ -329,13 +330,36 @@ class VoiceAssistant(
         speakLatestReply()
     }
 
+    /**
+     * Speaks the tutor's reply while it is still being written: each finished sentence is read
+     * out as soon as it appears, so the student hears the answer start within a second or two.
+     */
     private suspend fun speakLatestReply() {
         phase = VoicePhase.THINKING
-        snapshotFlow { app.generating }.first { !it }
         val reply = app.messages.lastOrNull { !it.fromStudent } ?: return
-        val lang = reply.language ?: app.activeLanguage
-        speakNow(SpokenText.forSpeech(reply.text, lang), lang)
-        if (reply.whiteboard != null && handsFree) {
+        val id = reply.id
+        val question = app.messages.lastOrNull { it.fromStudent }?.text.orEmpty()
+        var lang = app.pinnedLanguage ?: LanguageDetector.detect(question, app.activeLanguage)
+        var spoken = 0
+        while (true) {
+            val msg = app.messages.firstOrNull { it.id == id } ?: return
+            val done = !msg.streaming
+            msg.language?.let { lang = it }
+            val upTo = if (done) msg.text.length else SpokenText.speakableLength(msg.text)
+            if (upTo > spoken) {
+                val chunk = msg.text.substring(spoken, upTo)
+                spoken = upTo
+                speakNow(SpokenText.forSpeech(chunk, lang), lang)
+                if (!done) phase = VoicePhase.THINKING
+                continue
+            }
+            if (done) break
+            // Wait for more text (or the end of the reply) before looking again.
+            snapshotFlow { app.messages.firstOrNull { it.id == id }?.let { it.text.length to it.streaming } }
+                .first { it == null || it.first != msg.text.length || !it.second }
+        }
+        val finished = app.messages.firstOrNull { it.id == id }
+        if (finished?.whiteboard != null && handsFree) {
             say(phrase("I've drawn it on the whiteboard.", "मैंने व्हाइटबोर्ड पर बनाया है।", "Maine whiteboard par bana diya hai."))
         }
     }

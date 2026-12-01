@@ -47,7 +47,8 @@ actual object Platform {
     }
 
     /** Leave a couple of cores for the UI; llama.cpp gains little past physical cores. */
-    actual fun recommendedThreads(): Int = (Runtime.getRuntime().availableProcessors() - 2).coerceIn(2, 8)
+    /** Physical cores: llama.cpp and whisper.cpp get slower, not faster, on hyper-threads. */
+    actual fun recommendedThreads(): Int = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(2, 8)
 
     /** Bundled Noto Sans Devanagari (OFL) so Hindi renders on any desktop; Latin falls back to the system font. */
     actual fun uiFontFamily(): androidx.compose.ui.text.font.FontFamily? = runCatching {

@@ -95,6 +95,7 @@ class DesktopSpeech : SpeechSynthesizer {
 
     override suspend fun speak(text: String, language: TutorLanguage) {
         if (text.isBlank()) return
+        if ("win" in os) return windows.speak(text, language)
         val ok = run(language, text, withVoice = true)
         // macOS without the Hindi voice installed: fall back to the default voice.
         if (!ok && "mac" in os && language == TutorLanguage.HINDI) run(language, text, withVoice = false)
@@ -117,5 +118,54 @@ class DesktopSpeech : SpeechSynthesizer {
 
     override fun stop() {
         process?.destroy()
+        if ("win" in os) windows.stop()
+    }
+
+    private val windows = WindowsSpeech()
+}
+
+/**
+ * Windows speech through one long-lived PowerShell process: starting PowerShell and loading
+ * System.Speech takes a second or two, far too slow to pay for every sentence. Each request is
+ * one line "culture<TAB>text"; the process answers "done" when it has finished speaking.
+ */
+private class WindowsSpeech {
+    private var process: Process? = null
+    private var writer: java.io.BufferedWriter? = null
+    private var reader: java.io.BufferedReader? = null
+    private val lock = Any()
+
+    private val script = "[Console]::InputEncoding=[Text.Encoding]::UTF8; [Console]::OutputEncoding=[Text.Encoding]::UTF8; " +
+        "Add-Type -AssemblyName System.Speech; \$s=New-Object System.Speech.Synthesis.SpeechSynthesizer; " +
+        "\$all=\$s.GetInstalledVoices(); [Console]::Out.WriteLine('ready'); " +
+        "while((\$line=[Console]::In.ReadLine()) -ne \$null){ \$p=\$line.Split([char]9,2); " +
+        "\$v=\$all|Where-Object{\$_.VoiceInfo.Culture.Name -eq \$p[0]}|Select-Object -First 1; " +
+        "if(-not \$v){\$v=\$all|Where-Object{\$_.VoiceInfo.Culture.Name -like 'en-*'}|Select-Object -First 1}; " +
+        "if(\$v){\$s.SelectVoice(\$v.VoiceInfo.Name)}; \$s.Speak(\$p[1]); [Console]::Out.WriteLine('done') }"
+
+    private fun ensure() {
+        if (process?.isAlive == true) return
+        val p = ProcessBuilder("powershell", "-NoProfile", "-NonInteractive", "-Command", script).redirectErrorStream(true).start()
+        process = p
+        writer = p.outputStream.bufferedWriter(Charsets.UTF_8)
+        reader = p.inputStream.bufferedReader(Charsets.UTF_8)
+        while (true) { val l = reader!!.readLine() ?: break; if (l.trim() == "ready") break }
+    }
+
+    suspend fun speak(text: String, language: TutorLanguage) = runInterruptible(Dispatchers.IO) {
+        synchronized(lock) {
+            ensure()
+            val culture = if (language == TutorLanguage.HINDI) "hi-IN" else "en-IN"
+            val line = text.replace('\n', ' ').replace('\t', ' ').replace('\r', ' ')
+            writer!!.write("$culture\t$line\n")
+            writer!!.flush()
+            while (true) { val l = reader!!.readLine() ?: break; if (l.trim() == "done") break }
+        }
+    }
+
+    /** Stops mid-sentence by ending the process; the next sentence starts a new one. */
+    fun stop() {
+        process?.destroy()
+        process = null
     }
 }

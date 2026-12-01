@@ -18,6 +18,9 @@ struct Session {
     llama_context * ctx = nullptr;
     const llama_vocab * vocab = nullptr;
     int n_ctx = 0;
+    // Tokens currently held in the KV cache (sequence 0), in order. Lets the next call reuse the
+    // shared prefix (system prompt, student context, earlier turns) instead of re-reading it.
+    std::vector<llama_token> cached;
 };
 
 int64_t now_ms() {
@@ -125,9 +128,6 @@ JNIEXPORT jlongArray JNICALL Java_app_tutor_core_llm_LlamaNative_nativeGenerate(
     jclass sink_cls = env->GetObjectClass(sink);
     jmethodID on_piece = env->GetMethodID(sink_cls, "onPiece", "(Ljava/lang/String;)Z");
 
-    // Each call is a fresh conversation window: Kotlin sends the full trimmed prompt.
-    llama_memory_clear(llama_get_memory(s->ctx), true);
-
     std::string prompt = to_string(env, jprompt);
     int n_prompt = -llama_tokenize(s->vocab, prompt.c_str(), static_cast<int32_t>(prompt.size()), nullptr, 0, true, true);
     std::vector<llama_token> tokens(n_prompt);
@@ -140,6 +140,20 @@ JNIEXPORT jlongArray JNICALL Java_app_tutor_core_llm_LlamaNative_nativeGenerate(
     if (static_cast<int>(tokens.size()) > room) {
         tokens.erase(tokens.begin(), tokens.end() - room);
     }
+
+    // Reuse the KV cache for the part of the prompt that matches what was processed last time.
+    // Kotlin sends the full conversation each turn, so usually only the newest message is new.
+    // Keep at least one token to decode so there are fresh logits to sample from.
+    size_t n_keep = 0;
+    const size_t limit = tokens.empty() ? 0 : tokens.size() - 1;
+    while (n_keep < limit && n_keep < s->cached.size() && s->cached[n_keep] == tokens[n_keep]) ++n_keep;
+    llama_memory_t mem = llama_get_memory(s->ctx);
+    if (n_keep == 0 || !llama_memory_seq_rm(mem, 0, static_cast<llama_pos>(n_keep), -1)) {
+        llama_memory_clear(mem, true);
+        n_keep = 0;
+    }
+    s->cached.assign(tokens.begin(), tokens.begin() + n_keep);
+    std::vector<llama_token> fresh(tokens.begin() + n_keep, tokens.end());
 
     llama_sampler * smpl = llama_sampler_chain_init(llama_sampler_chain_default_params());
     std::string grammar = to_string(env, jgrammar);
@@ -156,11 +170,14 @@ JNIEXPORT jlongArray JNICALL Java_app_tutor_core_llm_LlamaNative_nativeGenerate(
     llama_batch_ext * batch = llama_batch_ext_init(s->ctx);
 
     const int64_t t0 = now_ms();
-    if (!process_tokens(s, batch, tokens, 0, 512)) {
+    if (!process_tokens(s, batch, fresh, static_cast<int>(n_keep), 512)) {
         llama_batch_ext_free(batch);
         llama_sampler_free(smpl);
+        llama_memory_clear(mem, true);
+        s->cached.clear();
         return nullptr;
     }
+    s->cached.insert(s->cached.end(), fresh.begin(), fresh.end());
     const int64_t t1 = now_ms();
 
     int n_pos = static_cast<int>(tokens.size());
@@ -190,6 +207,7 @@ JNIEXPORT jlongArray JNICALL Java_app_tutor_core_llm_LlamaNative_nativeGenerate(
 
         std::vector<llama_token> next{tok};
         if (!process_tokens(s, batch, next, n_pos, 1)) break;
+        s->cached.push_back(tok);
         ++n_pos;
     }
     const int64_t t2 = now_ms();
@@ -197,7 +215,7 @@ JNIEXPORT jlongArray JNICALL Java_app_tutor_core_llm_LlamaNative_nativeGenerate(
     llama_batch_ext_free(batch);
     llama_sampler_free(smpl);
 
-    jlong stats[4] = {static_cast<jlong>(tokens.size()), generated, t1 - t0, t2 - t1};
+    jlong stats[4] = {static_cast<jlong>(fresh.size()), generated, t1 - t0, t2 - t1};
     jlongArray out = env->NewLongArray(4);
     env->SetLongArrayRegion(out, 0, 4, stats);
     return out;

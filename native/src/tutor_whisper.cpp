@@ -89,6 +89,14 @@ JNIEXPORT jstring JNICALL Java_app_tutor_core_voice_WhisperNative_nativeTranscri
     p.language = lang.empty() ? "auto" : lang.c_str();
     p.detect_language = false;
     p.initial_prompt = prompt.empty() ? nullptr : prompt.c_str();
+    // Latency: one greedy pass, no temperature fallback re-runs, and an encoder window sized to
+    // the utterance (50 frames per second plus margin) instead of the full 30 seconds.
+    p.greedy.best_of = 1;
+    p.temperature_inc = 0.0f;
+    {
+        int ctx = static_cast<int>(pcm.size() / 320) + 128;
+        p.audio_ctx = ctx < 1500 ? ctx : 0;
+    }
 
     if (whisper_full(h->ctx, p, pcm.data(), (int) pcm.size()) != 0) return nullptr;
     std::string text;

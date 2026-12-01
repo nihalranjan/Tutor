@@ -88,4 +88,13 @@ class VoiceTest {
         repeat(60) { if (e == null) e = ep.feed(FloatArray(480)) }
         assertEquals(Endpointer.Event.TIMEOUT, e)
     }
+
+    @Test fun streamingSpeechWaitsForWholeSentences() {
+        val t = "Dekho, D = 2.5 hai. Formula \$x = \\frac{1}{2}.\$ hai"
+        // Speak "Dekho, D = 2.5 hai." now; the maths sentence is not finished yet.
+        assertEquals("Dekho, D = 2.5 hai.".length, SpokenText.speakableLength(t))
+        assertEquals(0, SpokenText.speakableLength("Still writing"))
+        val board = "Done. ```whiteboard\n{\"title\": \"a. b\"} "
+        assertEquals("Done.".length, SpokenText.speakableLength(board))
+    }
 }
