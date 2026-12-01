@@ -113,7 +113,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Build MSI (AI engine and speech built in; models download inside the app)
         shell: pwsh
-        run: .\gradlew.bat :app:packageMsi --stacktrace
+        run: .\gradlew.bat :app:packageMsi :app:createDistributable --stacktrace
       - name: List output
         shell: pwsh
         run: Get-ChildItem -Recurse app/build/compose/binaries | Select-Object FullName, Length
