@@ -16,7 +16,17 @@ object LlamaNative {
     fun ensureLoaded() {
         if (loaded) return
         val explicit = System.getProperty("tutor.llama.lib")
-        if (explicit != null) System.load(explicit) else System.loadLibrary("tutor_llama")
+        // Installed desktop app: the library sits in Compose's app resources folder.
+        val bundled = System.getProperty("compose.application.resources.dir")?.let { dir ->
+            listOf("tutor_llama.dll", "libtutor_llama.so", "libtutor_llama.dylib")
+                .map { java.io.File(dir, it) }
+                .firstOrNull { it.exists() }
+        }
+        when {
+            explicit != null -> System.load(explicit)
+            bundled != null -> System.load(bundled.absolutePath)
+            else -> System.loadLibrary("tutor_llama")
+        }
         nativeInit()
         loaded = true
     }

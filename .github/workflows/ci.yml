@@ -93,3 +93,42 @@ jobs:
           gh release create debug-latest tutor-debug.apk --prerelease --target "${GITHUB_SHA}" \
             --title "Latest debug build (${GITHUB_REF_NAME})" \
             --notes "Debug APK built from ${GITHUB_SHA}. For testing only; the AI model is not bundled. See README: Testing on a real phone."
+
+  windows:
+    name: Windows installer
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    env:
+      ANDROID_HOME: ""
+      ANDROID_SDK_ROOT: ""
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build MSI (AI engine and speech built in; models download inside the app)
+        shell: pwsh
+        run: .\gradlew.bat :app:packageMsi --stacktrace
+      - name: List output
+        shell: pwsh
+        run: Get-ChildItem -Recurse app/build/compose/binaries | Select-Object FullName, Length
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tutor-windows-msi
+          path: app/build/compose/binaries/main/msi/*.msi
+      - name: Publish as the "latest desktop build" pre-release
+        if: github.event_name == 'push'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/compose/binaries/main/msi/*.msi Tutor-Setup.msi
+          gh release delete desktop-latest --yes --cleanup-tag || true
+          gh release create desktop-latest Tutor-Setup.msi --prerelease --target "${GITHUB_SHA}" \
+            --title "Latest Windows build (${GITHUB_REF_NAME})" \
+            --notes "Windows installer built from ${GITHUB_SHA}. Installs for the current user (no admin). The AI and voice models download inside the app."

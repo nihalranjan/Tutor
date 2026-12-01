@@ -48,6 +48,10 @@ kotlin {
                 implementation(compose.desktop.currentOs)
                 implementation(libs.kotlinx.coroutines.swing)
                 implementation(libs.ktor.client.okhttp)
+                // Built-in lessons server: the desktop app serves the sample content itself when no
+                // Tutor server is reachable, and phones on the same Wi-Fi can use it too.
+                implementation(project(":server"))
+                implementation(libs.ktor.server.netty)
             }
         }
         val desktopTest by getting {
@@ -89,17 +93,53 @@ val buildNative by tasks.registering(Exec::class) {
     commandLine("cmake", "--build", nativeBuildDir.get().asFile.absolutePath, "--target", "tutor_llama", "--config", "Release", "--parallel")
 }
 
+// The installer bundles the JNI library: copy it into Compose's per-OS app resources folder.
+val nativeResources = layout.buildDirectory.dir("native-resources")
+val osFolder = System.getProperty("os.name").lowercase().let {
+    when {
+        it.contains("win") -> "windows"
+        it.contains("mac") -> "macos"
+        else -> "linux"
+    }
+}
+val bundleNative by tasks.registering(Copy::class) {
+    group = "native"
+    dependsOn(buildNative)
+    from(nativeBuildDir) {
+        include("**/tutor_llama.dll", "**/libtutor_llama.so", "**/libtutor_llama.dylib")
+        exclude("**/CMakeFiles/**")
+    }
+    into(nativeResources.map { it.dir(osFolder) })
+    eachFile { path = name }
+    includeEmptyDirs = false
+}
+
 compose.desktop {
     application {
         mainClass = "app.tutor.app.MainKt"
-        jvmArgs += listOf("-Djava.library.path=${nativeBuildDir.get().asFile.absolutePath}")
+        jvmArgs += listOf("-Djava.library.path=${nativeBuildDir.get().asFile.absolutePath}", "-Xss4m")
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Dmg, TargetFormat.Deb)
             packageName = "Tutor"
             packageVersion = "1.0.0"
+            description = "AI tutor that runs on your own computer"
+            vendor = "Tutor"
+            appResourcesRootDir.set(nativeResources)
+            // Netty, Java Sound and the JNI loader need modules beyond Compose's defaults.
+            includeAllModules = true
+            windows {
+                perUserInstall = true
+                menu = true
+                menuGroup = "Tutor"
+                shortcut = true
+                dirChooser = false
+                upgradeUuid = "6f1d8f8e-3a4b-4c55-9a77-7c2b1e0d9a41"
+            }
         }
     }
 }
+
+tasks.matching { it.name == "prepareAppResources" }.configureEach { dependsOn(bundleNative) }
 
 tasks.matching { it.name == "run" }.configureEach { dependsOn(buildNative) }
 
